@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JNTUA Results - R23 Regulation (3-1 Semesters)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+        }
+        .header {
+            background-color: #003366;
+            color: white;
+            padding: 15px 0;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .logo-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        .university-name {
+            text-align: center;
+        }
+        .university-name h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .university-name p {
+            margin: 5px 0 0;
+            font-size: 16px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .result-form {
+            margin-top: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .captcha-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .captcha-box {
+            padding: 10px;
+            background: #f0f0f0;
+            font-family: monospace;
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            min-width: 150px;
+            text-align: center;
+        }
+        .btn {
+            background-color: #003366;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn:hover {
+            background-color: #002244;
+        }
+        .error {
+            color: red;
+            margin-top: 5px;
+            font-size: 14px;
+        }
+        .result-container {
+            display: none;
+            margin-top: 30px;
+            border-top: 2px solid #003366;
+            padding-top: 20px;
+        }
+        .student-info {
+            background: #f0f8ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .result-table th, .result-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        .result-table th {
+            background-color: #003366;
+            color: white;
+        }
+        .result-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .result-summary {
+            background: #e8f4ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        .back-btn {
+            background-color: #666;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="university-name">
+            <h1>JNTUA College of Engineering, Ananthapuramu</h1>
+            <p>R23 Regulation - 3-1 Semester Results</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="result-form">
+            <h2>Check Your Results</h2>
+            <div class="form-group">
+                <label for="hallticket">Hall Ticket Number:</label>
+                <input type="text" id="hallticket" placeholder="Enter your hall ticket number">
+            </div>
+            
+            <div class="form-group">
+                <label for="semester">Select Semester:</label>
+                <select id="semester">
+                    <option value="">-- Select Semester --</option>
+                    <option value="3-1">3-1 Semester</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>CAPTCHA Verification:</label>
+                <div class="captcha-container">
+                    <div class="captcha-box" id="captcha"></div>
+                    <button type="button" class="btn" onclick="generateCaptcha()">Refresh</button>
+                </div>
+                <input type="text" id="captcha-input" placeholder="Enter CAPTCHA code">
+                <div class="error" id="captcha-error"></div>
+            </div>
+            
+            <div class="error" id="error"></div>
+            
+            <button class="btn" onclick="checkResult()">Check Result</button>
+        </div>
+        
+        <div class="result-container" id="result-container">
+            <div class="student-info" id="student-info"></div>
+            
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Subject Code</th>
+                        <th>Subject Name</th>
+                        <th>Internal</th>
+                        <th>External</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Credits</th>
+                        <th>Grade</th>
+                    </tr>
+                </thead>
+                <tbody id="result-data">
+                </tbody>
+            </table>
+            
+            <div class="result-summary" id="result-summary"></div>
+            <button class="btn" onclick="resetForm()">Check Another Result</button>
+        </div>
+    </div>
+
+    <script>
+        // Student database
+        const studentDatabase = [
+            {
+                hallticket: "23F71A0401",
+                name: "AFFIYA",
+                branch: "Computer Science and Engineering",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 68, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 70, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 60, credits: 3, grade: "D+", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 72, credits: 2.5, grade: "C", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            },
+            {
+                hallticket: "23F71A0402",
+                name: "N. ANURADHA",
+                branch: "Electronics and Communication Engineering",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 16, credits: 4, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 12, credits: 4, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 60, credits: 3, grade: "D+", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 72, credits: 2.5, grade: "C", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            },
+            {
+                hallticket: "23F71A0403",
+                name: "D. DHAMODHAR",
+                branch: "Electronics and Communication Engineering",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 68, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 70, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 60, credits: 3, grade: "D+", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 72, credits: 2.5, grade: "C", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            },
+            {
+                hallticket: "24F75A0416",
+                name: "GSARANYA",
+                branch: "ELECTRONICS AND COMMUNICATION ENGINEERING",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 18, credits: 4, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 10, credits: 4, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 8, credits: 3, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 15, credits: 3, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 22, credits: 2.5, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 16, credits: 2.5, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 8, "External Marks": 10, credits: 1.5, grade: "F", "Results Status": "FAIL" }
+                ]
+            },
+            {
+                hallticket: "23F71A0422",
+                name: "B. SWAROOPA",
+                branch: "ELECTRONICS AND COMMUNICATION ENGINEERING",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 68, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 70, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 60, credits: 3, grade: "D+", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 72, credits: 2.5, grade: "C", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            },
+            {
+                hallticket: "23F71A0423",
+                name: "M. VASUNDHARA",
+                branch: "ELECTRONICS AND COMMUNICATION ENGINEERING",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 58, credits: 4, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 70, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 50, credits: 3, grade: "D", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 42, credits: 2.5, grade: "D", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            },
+            {
+                hallticket: "23F71A0411",
+                name: "V. KAVYA",
+                branch: "ELECTRONICS AND COMMUNICATION ENGINEERING",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 68, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 70, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 60, credits: 3, grade: "D+", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 72, credits: 2.5, grade: "C", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            },
+            {
+                hallticket: "23F71A0409",
+                name: "P. HARINADHA",
+                branch: "ELECTRONICS AND COMMUNICATION ENGINEERING",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 68, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 70, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 60, credits: 3, grade: "D+", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 72, credits: 2.5, grade: "C", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            },
+            {
+                hallticket: "24F75A0422",
+                name: "G. SIVARANI",
+                branch: "ELECTRONICS AND COMMUNICATION ENGINEERING",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 23, "External Marks": 68, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 70, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 60, credits: 3, grade: "D+", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 72, credits: 2.5, grade: "C", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            },
+            {
+                hallticket: "23F71A0420",
+                name: "S. SIREESHA",
+                branch: "ELECTRONICS AND COMMUNICATION ENGINEERING",
+                semester: "3-1",
+                results: [
+                    { code: "23A04501T", name: "ANALOG AND DIGITAL IC APPLICATION", "Internal Marks": 20, "External Marks": 18, credits: 4, grade: "F", "Results Status": "FAIL" },
+                    { code: "23A04502T", name: "ANTENNAS AND WAVE PROPAGATION", "Internal Marks": 25, "External Marks": 70, credits: 4, grade: "A", "Results Status": "PASS" },
+                    { code: "23A04503T", name: "MICRO PROCESSORS AND MICROCONTROLLERS", "Internal Marks": 20, "External Marks": 60, credits: 3, grade: "D+", "Results Status": "PASS" },
+                    { code: "23A04504A", name: "COMPUTER ARCHITECTURE AND ORGANISATION", "Internal Marks": 22, "External Marks": 65, credits: 3, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04504B", name: "INTRODUCTION TO ARTIFICIAL INTELLIGENCE", "Internal Marks": 24, "External Marks": 72, credits: 2.5, grade: "C", "Results Status": "PASS" },
+                    { code: "23A05101T", name: "QUANTUM THEORY AND APPLICATIONS", "Internal Marks": 21, "External Marks": 66, credits: 2.5, grade: "C+", "Results Status": "PASS" },
+                    { code: "23A04501P", name: "ANALOG AND DIGITAL IC APPLICATION LAB", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "B+", "Results Status": "PASS" },
+                    { code: "23A04503P", name: "MICRO PROCESSORS AND MICROCONTROLLERS LAB", "Internal Marks": 22, "External Marks": 65, credits: 1.5, grade: "B", "Results Status": "PASS" },
+                    { code: "23A04505", name: "PCB DESIGN AND PROTOTYPE DEVELOPMENT Lab", "Internal Marks": 25, "External Marks": 70, credits: 1.5, grade: "A+", "Results Status": "PASS" },
+                    { code: "23A01201T", name: "TINKERING LAB", "Internal Marks": 20, "External Marks": 60, credits: 1.5, grade: "B", "Results Status": "PASS" }
+                ]
+            }
+        ];
+
+        // Store current CAPTCHA code
+        let currentCaptcha = "";
+
+        // Generate CAPTCHA
+        function generateCaptcha() {
+            const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            let captcha = "";
+            for (let i = 0; i < 6; i++) {
+                captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            currentCaptcha = captcha;
+            document.getElementById("captcha").textContent = captcha.split("").join(" ");
+            document.getElementById("captcha-input").value = "";
+            document.getElementById("captcha-error").textContent = "";
+        }
+
+        // Check result
+        function checkResult() {
+            const hallticket = document.getElementById("hallticket").value.trim().toUpperCase();
+            const semester = document.getElementById("semester").value;
+            const captchaInput = document.getElementById("captcha-input").value.trim().toUpperCase();
+            const errorElement = document.getElementById("error");
+            const captchaErrorElement = document.getElementById("captcha-error");
+
+            // Validate inputs
+            if (!hallticket) {
+                errorElement.textContent = "Please enter your hall ticket number";
+                return;
+            }
+            
+            if (!semester) {
+                errorElement.textContent = "Please select your semester";
+                return;
+            }
+            
+            if (!captchaInput) {
+                captchaErrorElement.textContent = "Please enter the CAPTCHA code";
+                return;
+            }
+            
+            // Remove spaces from CAPTCHA input for comparison
+            const captchaCode = currentCaptcha.replace(/\s+/g, "");
+            
+            if (captchaInput !== captchaCode) {
+                captchaErrorElement.textContent = "CAPTCHA code does not match";
+                generateCaptcha();
+                return;
+            }
+            
+            errorElement.textContent = "";
+            captchaErrorElement.textContent = "";
+
+            // Find student
+            const student = studentDatabase.find(s => 
+                s.hallticket === hallticket && s.semester === semester
+            );
+            
+            if (!student) {
+                errorElement.textContent = "No results found for the given hall ticket number and semester";
+                document.getElementById("result-container").style.display = "none";
+                return;
+            }
+            
+            // Display result
+            displayResult(student);
+        }
+
+        // Display result
+        function displayResult(student) {
+            const resultContainer = document.getElementById("result-container");
+            const studentInfoElement = document.getElementById("student-info");
+            const resultDataElement = document.getElementById("result-data");
+            const resultSummaryElement = document.getElementById("result-summary");
+            
+            // Calculate total marks for each subject
+            student.results.forEach(subject => {
+                subject.Total = subject["Internal Marks"] + subject["External Marks"];
+            });
+            
+            // Student info
+            studentInfoElement.innerHTML = `
+                <p><strong>Name:</strong> ${student.name}</p>
+                <p><strong>Hall Ticket No:</strong> ${student.hallticket}</p>
+                <p><strong>Branch:</strong> ${student.branch}</p>
+                <p><strong>Semester:</strong> ${student.semester}</p>
+            `;
+            
+            // Result data
+            resultDataElement.innerHTML = "";
+            let totalCredits = 0;
+            let totalGradePoints = 0;
+            let hasFail = false;
+            
+            const gradePoints = {
+                "A+": 10, "A": 9, "B+": 8, "B": 7, "C+": 7, "C": 6, "D+": 5, "D": 4, "F": 0
+            };
+            
+            student.results.forEach(subject => {
+                const row = document.createElement("tr");
+                const status = subject["Results Status"];
+                if (status === "FAIL") hasFail = true;
+                
+                row.innerHTML = `
+                    <td>${subject.code}</td>
+                    <td>${subject.name}</td>
+                    <td>${subject["Internal Marks"]}</td>
+                    <td>${subject["External Marks"]}</td>
+                    <td>${subject.Total}</td>
+                    <td style="color: ${status === 'PASS' ? 'green' : 'red'}; font-weight: bold">${status}</td>
+                    <td>${subject.credits}</td>
+                    <td>${subject.grade}</td>
+                `;
+                resultDataElement.appendChild(row);
+                
+                totalCredits += subject.credits;
+                totalGradePoints += gradePoints[subject.grade] * subject.credits;
+            });
+            
+            // Calculate SGPA
+            const sgpa = (totalGradePoints / totalCredits).toFixed(2);
+            
+            // Result summary
+            resultSummaryElement.innerHTML = `
+                <p><strong>Total Credits:</strong> ${totalCredits}</p>
+                <p><strong>Total Grade Points:</strong> ${totalGradePoints.toFixed(2)}</p>
+                <p><strong>SGPA:</strong> ${sgpa}</p>
+                <p><strong>Overall Result:</strong> <span style="color: ${hasFail ? 'red' : 'green'}; font-weight: bold">${hasFail ? 'FAIL' : 'PASS'}</span></p>
+            `;
+            
+            resultContainer.style.display = "block";
+            document.querySelector('.result-form').style.display = 'none';
+        }
+
+        // Reset form
+        function resetForm() {
+            document.querySelector('.result-form').style.display = 'block';
+            document.getElementById("result-container").style.display = 'none';
+            document.getElementById("hallticket").value = '';
+            document.getElementById("semester").value = '';
+            document.getElementById("captcha-input").value = '';
+            document.getElementById("error").textContent = '';
+            document.getElementById("captcha-error").textContent = '';
+            generateCaptcha();
+        }
+
+        // Initialize CAPTCHA on page load
+        window.onload = function() {
+            generateCaptcha();
+            
+            // Add Enter key support
+            document.getElementById("hallticket").addEventListener("keypress", function(e) {
+                if (e.key === "Enter") checkResult();
+            });
+            document.getElementById("captcha-input").addEventListener("keypress", function(e) {
+                if (e.key === "Enter") checkResult();
+            });
+        };
+    </script>
+</body>
+</html>
